@@ -1,8 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   BookOpen,
-  CheckCircle,
-  Gamepad2,
   LifeBuoy,
   LogOut,
   ShieldCheck,
@@ -12,17 +10,34 @@ import {
 import { useAuth } from '../auth/AuthContext';
 import { UserManagementModule } from '../components/UserManagementModule';
 import { TicketManagementModule } from '../components/TicketManagementModule';
+import { ObtainPlayerCodePanel } from '../components/ObtainPlayerCodePanel';
+import type { VerifiedPlayerCode } from '../api/players';
 import { ROLE_RULES } from '../types/tickets';
 
 export const DashboardPage: React.FC = () => {
   const { user, logout } = useAuth();
   const role = user?.role || 'CUSTOMER';
 
+  const canSeeUserModule = role === 'OWNER' || role === 'ADMIN';
+  const canSeeTicketModule = role !== 'OWNER';
+
   const [activeTab, setActiveTab] = useState<'welcome' | 'users' | 'tickets'>('welcome');
   const [showRulesModal, setShowRulesModal] = useState(false);
+  const [verifiedPlayer, setVerifiedPlayer] = useState<VerifiedPlayerCode | null>(null);
 
-  // Determinar qué módulos puede ver cada rol en el menú
-  const canSeeUserModule = role === 'OWNER' || role === 'ADMIN';
+  useEffect(() => {
+    if (activeTab === 'users' && !canSeeUserModule) {
+      setActiveTab('welcome');
+    }
+    if (activeTab === 'tickets' && !canSeeTicketModule) {
+      setActiveTab('welcome');
+    }
+  }, [activeTab, canSeeUserModule, canSeeTicketModule]);
+
+  const handleLogout = () => {
+    setVerifiedPlayer(null);
+    logout();
+  };
 
   return (
     <div
@@ -98,13 +113,16 @@ export const DashboardPage: React.FC = () => {
               </div>
               <p style={{ margin: '0.2rem 0 0', fontSize: '0.85rem', color: 'var(--text-silver)' }}>
                 {user?.email}
+                {role === 'CUSTOMER' && verifiedPlayer
+                  ? ` · Player: ${verifiedPlayer.nickname} (${verifiedPlayer.player_code})`
+                  : ''}
               </p>
             </div>
           </div>
 
           <button
             type="button"
-            onClick={logout}
+            onClick={handleLogout}
             style={{
               display: 'inline-flex',
               alignItems: 'center',
@@ -174,92 +192,82 @@ export const DashboardPage: React.FC = () => {
             </button>
           )}
 
-          <button
-            type="button"
-            onClick={() => setActiveTab('tickets')}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.45rem',
-              padding: '0.55rem 1rem',
-              borderRadius: 'var(--radius-sm)',
-              border: activeTab === 'tickets' ? '1px solid var(--accent-orange)' : '1px solid transparent',
-              backgroundColor: activeTab === 'tickets' ? 'var(--bg-steel)' : 'transparent',
-              color: activeTab === 'tickets' ? 'var(--text-white)' : 'var(--text-silver)',
-              fontWeight: 700,
-              fontSize: '0.88rem',
-              cursor: 'pointer',
-            }}
-          >
-            <LifeBuoy size={16} color={activeTab === 'tickets' ? '#ff5a1f' : 'currentColor'} />
-            Bandeja de Tickets
-          </button>
+          {canSeeTicketModule && (
+            <button
+              type="button"
+              onClick={() => setActiveTab('tickets')}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.45rem',
+                padding: '0.55rem 1rem',
+                borderRadius: 'var(--radius-sm)',
+                border: activeTab === 'tickets' ? '1px solid var(--accent-orange)' : '1px solid transparent',
+                backgroundColor: activeTab === 'tickets' ? 'var(--bg-steel)' : 'transparent',
+                color: activeTab === 'tickets' ? 'var(--text-white)' : 'var(--text-silver)',
+                fontWeight: 700,
+                fontSize: '0.88rem',
+                cursor: 'pointer',
+              }}
+            >
+              <LifeBuoy size={16} color={activeTab === 'tickets' ? '#ff5a1f' : 'currentColor'} />
+              Bandeja de Tickets
+            </button>
+          )}
         </nav>
 
         {/* Vista: Pantalla de Bienvenida Principal por Rol */}
         {activeTab === 'welcome' && (
-          <div
-            style={{
-              backgroundColor: 'var(--bg-obsidian)',
-              border: '1px solid var(--border-mid)',
-              borderRadius: 'var(--radius-md)',
-              padding: '2rem',
-              display: 'grid',
-              gap: '1.25rem',
-            }}
-          >
-            <h2 style={{ margin: 0, color: 'var(--text-white)', fontSize: '1.4rem' }}>
-              Bienvenido al Portal de Soporte, {role}
-            </h2>
-
-            {role === 'CUSTOMER' && (
-              <p style={{ color: 'var(--text-silver)', lineHeight: '1.6', margin: 0 }}>
-                Gracias por conectarte al Centro de Ayuda. Desde aquí podrás gestionar tus solicitudes y reportar incidencias vinculadas a tu cuenta de juego utilizando tu <code>player_code</code>.
-              </p>
-            )}
-
-            {role === 'HELPER' && (
-              <p style={{ color: 'var(--text-silver)', lineHeight: '1.6', margin: 0 }}>
-                Modo Atención Operativa Activo. Revisa la pestaña de tickets para atender casos asignados y verificar sanciones sobre entidades de jugadores.
-              </p>
-            )}
-
-            {(role === 'ADMIN' || role === 'OWNER') && (
-              <p style={{ color: 'var(--text-silver)', lineHeight: '1.6', margin: 0 }}>
-                Consola de Administración y Control Jerárquico. Tienes acceso completo para monitorear el equipo de soporte y gestionar la suspensión de cuentas.
-              </p>
-            )}
-
+          <div style={{ display: 'grid', gap: '1.25rem' }}>
             <div
               style={{
+                backgroundColor: 'var(--bg-obsidian)',
+                border: '1px solid var(--border-mid)',
+                borderRadius: 'var(--radius-md)',
+                padding: '2rem',
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-                gap: '1rem',
-                marginTop: '1rem',
+                gap: '1.25rem',
               }}
             >
-              <div style={{ backgroundColor: 'var(--bg-charcoal)', padding: '1rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-dark)' }}>
-                <h4 style={{ margin: '0 0 0.5rem', color: 'var(--accent-orange)' }}>Acceso Rápido</h4>
-                <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-dim)' }}>
-                  Pestaña directa a la cola de atención de soporte.
-                </p>
-              </div>
+              <h2 style={{ margin: 0, color: 'var(--text-white)', fontSize: '1.4rem' }}>
+                Bienvenido al Portal de Soporte, {role}
+              </h2>
 
-              <div style={{ backgroundColor: 'var(--bg-charcoal)', padding: '1rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-dark)' }}>
-                <h4 style={{ margin: '0 0 0.5rem', color: 'var(--accent-amber)' }}>Normativa de Rol</h4>
-                <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-dim)' }}>
-                  Revisa los términos del sistema en el enlace del pie de página.
+              {role === 'CUSTOMER' && (
+                <p style={{ color: 'var(--text-silver)', lineHeight: '1.6', margin: 0 }}>
+                  Gracias por conectarte al Centro de Ayuda. Primero verifica tu cuenta del juego para obtener tu{' '}
+                  <code>player_code</code> y luego pasa a crear tus tickets.
                 </p>
-              </div>
+              )}
+
+              {role === 'HELPER' && (
+                <p style={{ color: 'var(--text-silver)', lineHeight: '1.6', margin: 0 }}>
+                  Modo Atención Operativa Activo. Revisa la pestaña de tickets para atender casos asignados y verificar sanciones sobre entidades de jugadores.
+                </p>
+              )}
+
+              {(role === 'ADMIN' || role === 'OWNER') && (
+                <p style={{ color: 'var(--text-silver)', lineHeight: '1.6', margin: 0 }}>
+                  Consola de Administración y Control Jerárquico. Tienes acceso para monitorear cuentas y gestionar la suspensión de usuarios según tu jerarquía.
+                </p>
+              )}
             </div>
+
+            {role === 'CUSTOMER' && (
+              <ObtainPlayerCodePanel
+                verifiedPlayer={verifiedPlayer}
+                onPlayerVerified={(player) => setVerifiedPlayer(player)}
+                onProceedToTickets={() => setActiveTab('tickets')}
+              />
+            )}
           </div>
         )}
 
-        {/* Vista: Módulo de Usuarios (Solo si el rol lo permite) */}
+        {/* Vista: Módulo de Usuarios */}
         {activeTab === 'users' && canSeeUserModule && <UserManagementModule />}
 
         {/* Vista: Módulo de Tickets */}
-        {activeTab === 'tickets' && <TicketManagementModule />}
+        {activeTab === 'tickets' && canSeeTicketModule && <TicketManagementModule />}
       </div>
 
       {/* Footer con Hipervínculo para desplegar las Reglas del Sistema */}

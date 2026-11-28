@@ -43,8 +43,10 @@ apiClient.interceptors.response.use(
   (error: AxiosError<ApiErrorPayload>) => {
     const status = error.response?.status;
     const detail = error.response?.data?.detail;
+    const requestUrl = error.config?.url || '';
+    const isPlayerVerifyRequest = requestUrl.includes('/players/verify-credentials');
 
-    if (status === 401) {
+    if (status === 401 && !isPlayerVerifyRequest) {
       tokenStorage.clear();
       onSessionEvent?.('UNAUTHORIZED', detail || 'Sesión expirada o credenciales inválidas.');
     } else if (status === 403 && detail?.toLowerCase().includes('suspended')) {
