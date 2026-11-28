@@ -1,0 +1,86 @@
+:root {
+  /* Superficies y contrastes: Negro, Gris y Blanco */
+  --bg-void: #09090b;
+  --bg-obsidian: #111114;
+  --bg-charcoal: #18181d;
+  --bg-steel: #222229;
+  --bg-ash: #2e2e37;
+  --bg-light-card: #f4f4f2;
+  --bg-paper-pure: #ffffff;
+
+  /* Textos */
+  --text-white: #ffffff;
+  --text-bright: #f4f4f5;
+  --text-silver: #b8b8c2;
+  --text-dim: #848491;
+  --text-dark: #111114;
+  --text-dark-muted: #4a4a55;
+
+  /* Acentos de combate / alerta: Naranja, Amarillo y Rojo */
+  --accent-orange: #ff5a1f;
+  --accent-orange-hover: #ff7340;
+  --accent-orange-soft: rgba(255, 90, 31, 0.16);
+  --accent-amber: #ffb800;
+  --accent-amber-soft: rgba(255, 184, 0, 0.16);
+  --accent-red: #e11d2a;
+  --accent-red-bright: #ff2e3b;
+  --accent-red-soft: rgba(225, 29, 42, 0.18);
+
+  /* Bordes y texturas */
+  --border-dark: #2b2b34;
+  --border-mid: #3c3c48;
+  --border-light: #d4d4d0;
+
+  --pattern-grid: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+  --pattern-hazard: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 184, 0, 0.12),
+    rgba(255, 184, 0, 0.12) 8px,
+    rgba(17, 17, 20, 0.65) 8px,
+    rgba(17, 17, 20, 0.65) 16px
+  );
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  min-height: 100%;
+  background-color: var(--bg-void);
+  background-image:
+    linear-gradient(180deg, rgba(255, 90, 31, 0.05) 0%, rgba(9, 9, 11, 0) 28%),
+    var(--pattern-grid);
+  background-size: 100% 100%, 20px 20px;
+  color: var(--text-bright);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input {
+  font-family: inherit;
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--accent-amber);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
